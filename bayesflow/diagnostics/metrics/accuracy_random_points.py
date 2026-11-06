@@ -124,10 +124,11 @@ def accuracy_random_points(
     sample_dists = distance(references[:, None, :], posterior_samples)
     theta_dists = distance(references, thetas)
 
-    # fraction of posterior samples closer to reference than true theta, randomized so that
-    # it is uniform on (0, 1) for a calibrated posterior
+    # fraction of posterior samples closer to reference than true theta, randomized (also over
+    # ties) so that it is uniform on (0, 1) for a calibrated posterior
     num_closer = np.sum(sample_dists < theta_dists[:, None], axis=1)
-    coverage_values = (num_closer + rng.uniform(size=num_datasets)) / (num_draws + 1)
+    num_ties = np.sum(sample_dists == theta_dists[:, None], axis=1)
+    coverage_values = (num_closer + rng.uniform(size=num_datasets) * (num_ties + 1)) / (num_draws + 1)
 
     hist, alpha_grid = np.histogram(coverage_values, bins=resolution, range=(0, 1), density=True)
 

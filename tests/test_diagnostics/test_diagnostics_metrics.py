@@ -455,7 +455,7 @@ def test_accuracy_random_points_atc_on_unit_grid():
     assert out["ks_pvalue"] < 1e-10
 
 
-def _tarp_pvalues(num_datasets, num_draws, num_variables, width=1.0, num_seeds=20):
+def _tarp_pvalues(num_datasets, num_draws, num_variables, width=1.0, num_seeds=20, discrete=False):
     # posterior N(m, (0.7 * width)^2), target from N(m, 0.7^2): calibrated for width=1
     p_values = []
     for seed in range(num_seeds):
@@ -463,21 +463,24 @@ def _tarp_pvalues(num_datasets, num_draws, num_variables, width=1.0, num_seeds=2
         means = rng.normal(scale=0.7, size=(num_datasets, num_variables))
         targets = means + rng.normal(scale=0.7, size=(num_datasets, num_variables))
         draws = means[:, None] + rng.normal(scale=0.7 * width, size=(num_datasets, num_draws, num_variables))
+        if discrete:
+            targets, draws = np.round(targets), np.round(draws)
         out = bf.diagnostics.metrics.accuracy_random_points(draws, targets, rng=seed)
         p_values.append(out["ks_pvalue"])
     return np.array(p_values)
 
 
 @pytest.mark.parametrize(
-    "num_datasets,num_draws,num_variables",
+    "num_datasets,num_draws,num_variables,discrete",
     [
-        (500, 10, 2),  # coverage k / num_draws is discrete for few draws
-        (50, 50, 1000),  # standardizing with the targets alone biases the coverage in high dimensions
+        (500, 10, 2, False),  # coverage k / num_draws is discrete for few draws
+        (50, 50, 1000, False),  # standardizing with the targets alone biases the coverage in high dimensions
+        (500, 50, 1, True),  # discrete parameters give tied distances
     ],
 )
-def test_accuracy_random_points_pvalue_calibrated(num_datasets, num_draws, num_variables):
+def test_accuracy_random_points_pvalue_calibrated(num_datasets, num_draws, num_variables, discrete):
     # p-values should be about uniform for a calibrated posterior
-    p_values = _tarp_pvalues(num_datasets, num_draws, num_variables)
+    p_values = _tarp_pvalues(num_datasets, num_draws, num_variables, discrete=discrete)
     assert np.mean(p_values < 0.05) <= 0.2
     assert 0.2 < np.median(p_values) < 0.8
 
