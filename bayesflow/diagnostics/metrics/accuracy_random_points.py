@@ -83,7 +83,9 @@ def accuracy_random_points(
             calibration: a biased posterior can also give an ATC near 0.
         - "ks_pvalue" : float
             p-value of a one-sample Kolmogorov-Smirnov test of the coverage
-            values against U(0, 1). Small values indicate miscalibration.
+            values against U(0, 1). Small values indicate miscalibration. With
+            the default references, the coverage values of neighboring datasets
+            are dependent, so the p-value is approximate for few datasets.
         - "coverage_values" : np.ndarray
             Coverage value per dataset, of shape ``(num_datasets,)``: the
             randomized fraction of posterior draws closer to the reference than
